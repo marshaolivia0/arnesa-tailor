@@ -1,0 +1,1120 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Usaha Jahit Arnesa — Aplikasi Mobile</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@1,600;1,700&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        arnesa: {
+                            navy: '#1d3586',
+                            royal: '#1e3a8a',
+                            ink: '#0f172a',
+                            soft: '#f3f4f6'
+                        }
+                    },
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                        script: ['Cormorant Garamond', 'Georgia', 'serif']
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f3f4f6;
+            color: #0f172a;
+        }
+        .phone-shell {
+            width: 100%;
+            max-width: 412px;
+            background: #111827;
+            border-radius: 50px;
+            padding: 12px;
+            box-shadow: 0 28px 65px -18px rgba(15, 23, 42, 0.35), 0 0 0 1px rgba(255, 255, 255, 0.14);
+        }
+        .phone-viewport {
+            background: #ffffff;
+            border-radius: 39px;
+            height: 820px;
+            max-height: 92dvh;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+            position: relative;
+        }
+        .phone-scroll {
+            flex: 1;
+            overflow-y: auto;
+            scrollbar-width: none;
+        }
+        .phone-scroll::-webkit-scrollbar {
+            display: none;
+        }
+        @media (max-width: 480px) {
+            body {
+                background-color: #ffffff;
+            }
+            .outer-wrap {
+                padding: 0 !important;
+                min-height: 100dvh;
+            }
+            .phone-shell {
+                max-width: 100%;
+                border-radius: 0;
+                padding: 0;
+                box-shadow: none;
+            }
+            .phone-viewport {
+                border-radius: 0;
+                height: 100dvh;
+                max-height: 100dvh;
+            }
+        }
+    </style>
+</head>
+<body class="antialiased">
+    <div class="outer-wrap min-h-dvh w-full flex items-center justify-center p-4 sm:p-6 bg-[#f3f4f6]">
+        <div class="phone-shell">
+            <div class="phone-viewport">
+                <!-- Dynamic Island / Status Bar -->
+                <div class="px-6 pt-3 pb-2 bg-white flex items-center justify-between text-[12px] font-semibold text-slate-900 shrink-0 select-none">
+                    <span class="tracking-tight">9:41</span>
+                    <div class="w-[104px] h-[26px] bg-slate-950 rounded-full flex items-center justify-end pr-2.5">
+                        <span class="w-2.5 h-2.5 rounded-full bg-slate-800 ring-1 ring-slate-700"></span>
+                    </div>
+                    <div class="flex items-center gap-1.5 text-[11px]">
+                        <i class="fa-solid fa-signal"></i>
+                        <i class="fa-solid fa-wifi"></i>
+                        <i class="fa-solid fa-battery-full text-sm"></i>
+                    </div>
+                </div>
+
+                <!-- Screen Content -->
+                <div id="appScreen" class="phone-scroll bg-white"></div>
+
+                <!-- Toast inside Frame -->
+                <div id="appToast" class="hidden absolute bottom-16 left-4 right-4 z-40 bg-slate-900/95 text-white text-xs font-medium px-4 py-2.5 rounded-2xl shadow-lg text-center"></div>
+
+                <!-- Home Indicator -->
+                <div class="py-2 bg-white flex justify-center shrink-0">
+                    <div class="w-32 h-1 rounded-full bg-slate-900"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal Update WA / Edit Ukuran / Tambah Pelanggan / Ubah Status -->
+    <div id="modalBackdrop" class="hidden fixed inset-0 z-50 bg-slate-950/50 flex items-center justify-center p-4">
+        <div id="modalCard" class="bg-white rounded-3xl w-full max-w-sm p-5 shadow-2xl border border-slate-200 space-y-4"></div>
+    </div>
+
+    <script>
+        const STORAGE_KEY = 'arnesa_mobile_proto_v1';
+        const ADDRESS_FULL = 'J6QC+QPH, Jl. Peta, Sambongjaya, Kec. Mangkubumi, Kota Tasikmalaya, Jawa Barat 46181';
+        const ADDRESS_SHORT = 'Jl. Peta, Sambongjaya, Kec. Mangkubumi, Kota Tasikmalaya';
+        const MAPS_URL = 'https://maps.app.goo.gl/YXU7wF1Lfm1hRZQV7';
+
+        const INITIAL_STATE = {
+            screen: 'login',
+            statusFilter: 'Semua',
+            customerQuery: '',
+            selectedCustomerId: 'c1',
+            trackerQuery: 'AR-0842',
+            trackerResultCode: 'AR-0842',
+            draftOrderCustomerId: 'c1',
+            customers: [
+                {
+                    id: 'c1',
+                    name: 'Ibu Siti Aminah',
+                    phone: '0812-3456-7890',
+                    city: 'Cipedes, Tasikmalaya',
+                    ordersCount: 6,
+                    sizes: {
+                        dada: 96,
+                        bahu: 38,
+                        pinggang: 78,
+                        panjangBaju: 135,
+                        pinggul: 102,
+                        lengan: 56,
+                        leher: 36,
+                        kerung: 44
+                    },
+                    notes: 'Saku samping kanan, kerutan pergelangan tangan karet, model gamis A-line'
+                },
+                {
+                    id: 'c2',
+                    name: 'Bpk. Ahmad',
+                    phone: '0813-9876-5432',
+                    city: 'Mangkubumi, Tasikmalaya',
+                    ordersCount: 3,
+                    sizes: {
+                        dada: 104,
+                        bahu: 45,
+                        pinggang: 88,
+                        panjangBaju: 74,
+                        pinggul: 100,
+                        lengan: 60,
+                        leher: 41,
+                        kerung: 48
+                    },
+                    notes: 'Kemeja batik potongan rapi, kancing tersembunyi'
+                },
+                {
+                    id: 'c3',
+                    name: 'Ibu Rahma',
+                    phone: '0857-2233-4455',
+                    city: 'Cihideung, Tasikmalaya',
+                    ordersCount: 4,
+                    sizes: {
+                        dada: 92,
+                        bahu: 37,
+                        pinggang: 74,
+                        panjangBaju: 128,
+                        pinggul: 98,
+                        lengan: 55,
+                        leher: 35,
+                        kerung: 42
+                    },
+                    notes: 'Kebaya modern payet halus, resleting belakang'
+                }
+            ],
+            orders: [
+                {
+                    code: 'AR-0842',
+                    ordCode: 'ORD-0842',
+                    customerId: 'c1',
+                    customerName: 'Ibu Siti Aminah',
+                    phone: '0812-3456-7890',
+                    garment: 'Gamis Custom (Kain Katun Toyobo)',
+                    fabric: 'Kain Katun Toyobo - Hijau Sage',
+                    qty: 1,
+                    dueDate: '15 Jan 2027',
+                    dueLabel: '3 hari lagi',
+                    total: 350000,
+                    dp: 150000,
+                    status: 'Dijahit',
+                    progress: 75,
+                    urgent: true,
+                    notes: 'Model gamis A-line, kerutan tangan, saku kanan, kancing depan busui-friendly',
+                    timeline: [
+                        { text: 'Pesanan Masuk (10 Jan)', done: true, active: false },
+                        { text: 'Pengukuran & Pola (10 Jan)', done: true, active: false },
+                        { text: 'Pemotongan Bahan (11 Jan)', done: true, active: false },
+                        { text: 'Penjahitan (Sedang Berlangsung)', done: false, active: true },
+                        { text: 'Finishing & Siap Ambil (Estimasi: 15 Jan 2027)', done: false, active: false }
+                    ]
+                },
+                {
+                    code: 'AR-0841',
+                    ordCode: 'ORD-0841',
+                    customerId: 'c2',
+                    customerName: 'Bpk. Ahmad',
+                    phone: '0813-9876-5432',
+                    garment: 'Kemeja Batik',
+                    fabric: 'Katun Prima Motif Sogan',
+                    qty: 1,
+                    dueDate: '18 Jan 2027',
+                    dueLabel: '6 hari lagi',
+                    total: 180000,
+                    dp: 100000,
+                    status: 'Dipotong',
+                    progress: 40,
+                    urgent: false,
+                    notes: 'Lapis furing tipis bagian dada',
+                    timeline: [
+                        { text: 'Pesanan Masuk (11 Jan)', done: true, active: false },
+                        { text: 'Pengukuran & Pola (12 Jan)', done: true, active: false },
+                        { text: 'Pemotongan Bahan (Sedang Berlangsung)', done: false, active: true },
+                        { text: 'Penjahitan', done: false, active: false },
+                        { text: 'Finishing & Siap Ambil', done: false, active: false }
+                    ]
+                },
+                {
+                    code: 'AR-0839',
+                    ordCode: 'ORD-0839',
+                    customerId: 'c3',
+                    customerName: 'Ibu Rahma',
+                    phone: '0857-2233-4455',
+                    garment: 'Kebaya Modern',
+                    fabric: 'Brokat Prancis - Champagne',
+                    qty: 1,
+                    dueDate: '12 Jan 2027',
+                    dueLabel: 'Siap diambil',
+                    total: 450000,
+                    dp: 450000,
+                    status: 'Selesai',
+                    progress: 100,
+                    urgent: false,
+                    notes: 'Sudah selesai & siap fitting',
+                    timeline: [
+                        { text: 'Pesanan Masuk', done: true, active: false },
+                        { text: 'Pengukuran & Pola', done: true, active: false },
+                        { text: 'Pemotongan Bahan', done: true, active: false },
+                        { text: 'Penjahitan', done: true, active: false },
+                        { text: 'Finishing & Siap Ambil', done: true, active: false }
+                    ]
+                }
+            ]
+        };
+
+        let state = loadState();
+
+        function loadState() {
+            try {
+                const raw = localStorage.getItem(STORAGE_KEY);
+                if (!raw) return structuredClone(INITIAL_STATE);
+                return { ...structuredClone(INITIAL_STATE), ...JSON.parse(raw) };
+            } catch {
+                return structuredClone(INITIAL_STATE);
+            }
+        }
+
+        function saveState() {
+            try {
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+            } catch {}
+        }
+
+        function rupiah(n) {
+            return 'Rp ' + Number(n || 0).toLocaleString('id-ID');
+        }
+
+        function toast(msg) {
+            const el = document.getElementById('appToast');
+            el.textContent = msg;
+            el.classList.remove('hidden');
+            clearTimeout(window._t);
+            window._t = setTimeout(() => el.classList.add('hidden'), 2200);
+        }
+
+        function go(screen) {
+            state.screen = screen;
+            saveState();
+            render();
+        }
+
+        function logoA(sizeClass = 'w-14 h-14 text-4xl') {
+            return `
+                <div class="mx-auto ${sizeClass} flex items-center justify-center text-arnesa-navy relative select-none">
+                    <span class="font-script italic font-bold leading-none tracking-tight">A</span>
+                    <svg class="w-7 h-7 absolute -right-1 -top-0.5 text-arnesa-navy" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6">
+                        <path d="M19 3L6 20" stroke-linecap="round"/>
+                        <circle cx="19.5" cy="2.5" r="1.4"/>
+                        <path d="M18 5c2.5 2.5 2.5 6 0 8" stroke-dasharray="2 2"/>
+                    </svg>
+                </div>
+            `;
+        }
+
+        function bottomNav(active) {
+            const navItem = (id, icon, label) => {
+                const isActive = active === id;
+                return `
+                    <button onclick="go('${id}')" class="flex flex-col items-center justify-center py-2 ${isActive ? 'text-arnesa-navy' : 'text-slate-500'}">
+                        <i class="fa-${isActive ? 'solid' : 'regular'} ${icon} text-[17px] mb-0.5"></i>
+                        <span class="text-[11px] ${isActive ? 'font-bold' : 'font-medium'}">${label}</span>
+                    </button>
+                `;
+            };
+            return `
+                <nav class="sticky bottom-0 bg-white border-t border-slate-200 grid grid-cols-4 px-2 z-20">
+                    ${navItem('home', 'fa-house', 'Beranda')}
+                    ${navItem('customers', 'fa-user-group', 'Pelanggan')}
+                    ${navItem('progress', 'fa-clipboard', 'Pesanan')}
+                    ${navItem('report', 'fa-chart-line', 'Laporan')}
+                </nav>
+            `;
+        }
+
+        function render() {
+            const el = document.getElementById('appScreen');
+            switch (state.screen) {
+                case 'login': el.innerHTML = viewLogin(); break;
+                case 'tracker': el.innerHTML = viewTracker(); break;
+                case 'home': el.innerHTML = viewHome(); break;
+                case 'customers': el.innerHTML = viewCustomers(); break;
+                case 'new-order': el.innerHTML = viewNewOrder(); break;
+                case 'progress': el.innerHTML = viewProgress(); break;
+                case 'report': el.innerHTML = viewReport(); break;
+                default: el.innerHTML = viewLogin();
+            }
+            el.scrollTop = 0;
+        }
+
+        function viewLogin() {
+            return `
+                <div class="min-h-full flex flex-col justify-between px-6 pt-3 pb-5 bg-white">
+                    <div>
+                        <div class="text-center mb-6">
+                            ${logoA('w-16 h-16 text-5xl')}
+                            <h1 class="mt-2 text-[22px] font-extrabold tracking-tight text-slate-900">USAHA JAHIT ARNESA</h1>
+                            <p class="text-xs text-slate-500 mt-0.5">Sistem Manajemen Pesanan &amp; Ukuran</p>
+                        </div>
+
+                        <h2 class="text-center text-base font-bold text-slate-900 mb-3">Login Admin</h2>
+
+                        <form onsubmit="event.preventDefault(); toast('Masuk sebagai Admin Arnesa'); go('home');" class="p-4 rounded-2xl bg-white border border-slate-200 shadow-[0_6px_24px_rgba(15,23,42,0.05)] space-y-3.5">
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-800 mb-1.5"><span class="mr-1">•</span>Username / Email</label>
+                                <input type="text" placeholder="Masukkan username" value="admin.arnesa" class="w-full px-3.5 py-2.5 text-sm rounded-xl border border-slate-300 focus:outline-none focus:border-arnesa-navy">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-800 mb-1.5"><span class="mr-1">•</span>Kata Sandi</label>
+                                <div class="relative">
+                                    <input id="pwInput" type="password" value="••••••••" class="w-full px-3.5 py-2.5 pr-10 text-sm rounded-xl border border-slate-300 focus:outline-none focus:border-arnesa-navy">
+                                    <button type="button" onclick="togglePw()" class="absolute right-3 top-2.5 text-slate-500">
+                                        <i id="pwIcon" class="fa-regular fa-eye-slash"></i>
+                                    </button>
+                                </div>
+                            </div>
+                            <div class="flex items-center justify-between text-xs pt-0.5">
+                                <label class="flex items-center gap-2 text-slate-700 cursor-pointer">
+                                    <input type="checkbox" class="w-4 h-4 rounded border-slate-300">
+                                    <span>Remember me</span>
+                                </label>
+                                <button type="button" onclick="toast('Reset sandi melalui pemilik usaha')" class="font-semibold text-arnesa-navy hover:underline">Lupa Kata Sandi?</button>
+                            </div>
+
+                            <button type="submit" class="w-full mt-2 py-3.5 rounded-xl bg-arnesa-navy hover:bg-arnesa-royal text-white text-xs font-extrabold tracking-wider uppercase shadow-sm">
+                                MASUK SEBAGAI ADMIN
+                            </button>
+                        </form>
+
+                        <button onclick="go('tracker')" class="w-full mt-3.5 py-3 rounded-xl bg-white border border-slate-300 text-arnesa-navy text-xs font-bold hover:bg-slate-50 flex items-center justify-center gap-2">
+                            <span>Cek Status Pesanan Pelanggan</span>
+                            <i class="fa-solid fa-arrow-right"></i>
+                        </button>
+                    </div>
+
+                    <div class="text-center pt-5 border-t border-slate-100 mt-6">
+                        <p class="text-[11px] text-slate-400">Aplikasi Usaha Jahit Arnesa v1.0 • Rekayasa Perangkat Lunak</p>
+                    </div>
+                </div>
+            `;
+        }
+
+        function viewTracker() {
+            const found = state.orders.find(o => o.code.toLowerCase() === (state.trackerResultCode || '').toLowerCase());
+            return `
+                <div class="min-h-full px-5 pt-2 pb-6 bg-white space-y-4">
+                    <div class="text-center">
+                        ${logoA('w-12 h-12 text-4xl')}
+                        <h1 class="text-lg font-extrabold tracking-tight text-slate-900 mt-1">CEK STATUS PESANAN</h1>
+                        <a href="${MAPS_URL}" target="_blank" rel="noopener noreferrer" class="text-xs text-slate-600 hover:text-arnesa-navy inline-block mt-0.5">
+                            Usaha Jahit Arnesa — ${ADDRESS_SHORT}
+                        </a>
+                    </div>
+
+                    <div class="p-4 rounded-2xl border border-slate-200 bg-white shadow-xs space-y-3">
+                        <div>
+                            <h2 class="text-sm font-bold text-slate-900">Cek Status Pesanan Anda</h2>
+                            <p class="text-xs text-slate-500 mt-0.5">Masukkan Kode Pesanan / No. WhatsApp Anda untuk melacak progres jahitan:</p>
+                        </div>
+                        <div>
+                            <label class="block text-[11px] text-slate-500 mb-1">Kode Pesanan (Contoh: AR-0842)</label>
+                            <input id="trackerInput" type="text" value="${state.trackerQuery}" class="w-full px-3.5 py-2.5 text-sm font-medium rounded-xl border border-slate-300 focus:outline-none focus:border-arnesa-navy">
+                        </div>
+                        <button onclick="searchTracker()" class="w-full py-3 rounded-xl bg-arnesa-navy hover:bg-arnesa-royal text-white text-xs font-extrabold tracking-wider uppercase">
+                            CEK STATUS SEKARANG
+                        </button>
+                    </div>
+
+                    ${found ? renderTrackerCard(found) : `
+                        <div class="p-4 rounded-2xl border border-rose-200 bg-rose-50 text-xs text-rose-700 font-medium">
+                            Pesanan tidak ditemukan. Coba kode <strong>AR-0842</strong>, <strong>AR-0841</strong>, atau <strong>AR-0839</strong>.
+                        </div>
+                    `}
+
+                    <button onclick="go('login')" class="w-full py-2 text-xs font-semibold text-slate-500 hover:text-arnesa-navy">
+                        ← Kembali ke Login Admin
+                    </button>
+                </div>
+            `;
+        }
+
+        function renderTrackerCard(o) {
+            const sisa = Math.max(0, o.total - o.dp);
+            const badge = o.status === 'Selesai'
+                ? 'bg-emerald-100 text-emerald-800'
+                : 'bg-amber-100 text-amber-800';
+            const badgeLabel = o.status === 'Selesai' ? 'SIAP DIAMBIL — 100%' : `${o.status === 'Dijahit' ? 'SEDANG DIJAHIT' : o.status.toUpperCase()} — ${o.progress}%`;
+
+            return `
+                <div class="p-4 rounded-2xl border border-slate-200 bg-white shadow-xs space-y-3">
+                    <div class="flex items-center gap-2 text-xs font-bold text-slate-900">
+                        <span class="w-5 h-5 rounded-full bg-arnesa-navy text-white inline-flex items-center justify-center text-[10px]">
+                            <i class="fa-solid fa-check"></i>
+                        </span>
+                        <span>Hasil Pencarian: Ditemukan!</span>
+                    </div>
+
+                    <div>
+                        <p class="text-sm font-extrabold text-slate-900">${o.code}</p>
+                        <p class="text-xs text-slate-700">${o.customerName}</p>
+                        <p class="text-xs text-slate-500">${o.garment}</p>
+                    </div>
+
+                    <span class="inline-block px-2.5 py-1 rounded-md text-[11px] font-extrabold tracking-wide ${badge}">
+                        ${badgeLabel}
+                    </span>
+
+                    <div class="relative pl-5 space-y-2.5 text-xs">
+                        <div class="absolute left-[7px] top-1.5 bottom-1.5 w-0.5 bg-slate-300"></div>
+                        ${o.timeline.map(t => `
+                            <div class="relative flex items-center gap-2.5">
+                                <span class="w-3.5 h-3.5 -ml-5 rounded-full flex items-center justify-center text-[9px] ${
+                                    t.done ? 'bg-arnesa-navy text-white' : t.active ? 'bg-arnesa-navy ring-4 ring-blue-100 text-white' : 'bg-white border border-slate-300'
+                                }">${t.done ? '<i class="fa-solid fa-check"></i>' : ''}</span>
+                                <span class="${t.active ? 'font-bold text-slate-900' : t.done ? 'text-slate-800' : 'text-slate-500'}">${t.text}</span>
+                            </div>
+                        `).join('')}
+                    </div>
+
+                    <p class="text-xs text-slate-800 pt-2 border-t border-slate-100">
+                        DP Terbayar: <strong>${rupiah(o.dp)}</strong> | Sisa: <strong>${rupiah(sisa)}</strong>
+                    </p>
+
+                    <button onclick="openWaModal('${o.code}')" class="w-full py-2.5 rounded-xl border border-emerald-600 text-emerald-700 font-semibold text-xs hover:bg-emerald-50">
+                        Hubungi Penjahit (WhatsApp)
+                    </button>
+                </div>
+            `;
+        }
+
+        function viewHome() {
+            const extraAntrean = state.orders.filter(o => o.status === 'Antrean').length;
+            const extraProses = state.orders.filter(o => o.status === 'Dipotong' || o.status === 'Dijahit').length - 2;
+            const extraSelesai = state.orders.filter(o => o.status === 'Selesai').length - 1;
+            const antrean = Math.max(0, 14 + extraAntrean);
+            const proses = Math.max(0, 8 + extraProses);
+            const selesai = Math.max(0, 22 + extraSelesai);
+            const urgentList = state.orders.filter(o => o.code === 'AR-0842' || o.code === 'AR-0841' || o.urgent).slice(0, 2);
+
+            return `
+                <div class="min-h-full flex flex-col justify-between bg-white">
+                    <div class="px-5 pt-2 pb-5 space-y-4">
+                        <div class="flex items-center justify-between pb-3 border-b border-slate-100">
+                            <span class="text-[15px] font-extrabold tracking-tight text-slate-900">USAHA JAHIT ARNESA</span>
+                            <div class="flex items-center gap-2.5">
+                                <button onclick="go('progress')" class="relative w-8 h-8 rounded-full bg-slate-100 flex items-center justify-center text-slate-700">
+                                    <i class="fa-regular fa-bell text-sm"></i>
+                                    <span class="w-2 h-2 rounded-full bg-rose-500 absolute top-1.5 right-2"></span>
+                                </button>
+                                <button onclick="go('login')" class="w-8 h-8 rounded-full bg-sky-100 text-arnesa-navy flex items-center justify-center">
+                                    <i class="fa-solid fa-user text-xs"></i>
+                                </button>
+                            </div>
+                        </div>
+
+                        <div>
+                            <h1 class="text-xl font-extrabold text-slate-900">Halo, Admin Arnesa</h1>
+                            <a href="${MAPS_URL}" target="_blank" rel="noopener noreferrer" class="text-xs text-slate-500 hover:text-arnesa-navy inline-flex items-start gap-1.5 mt-0.5">
+                                <i class="fa-solid fa-location-dot mt-0.5 text-slate-400"></i>
+                                <span>${ADDRESS_SHORT}</span>
+                            </a>
+                        </div>
+
+                        <div class="grid grid-cols-3 gap-2.5">
+                            <div class="p-3 rounded-2xl bg-sky-50/70 border border-sky-100">
+                                <p class="text-xs font-medium text-slate-700">Antrean</p>
+                                <p class="text-2xl font-extrabold text-arnesa-navy my-0.5">${antrean}</p>
+                                <span class="inline-block text-[10px] font-semibold px-1.5 py-0.5 rounded bg-white text-arnesa-navy">Pesanan Baru</span>
+                            </div>
+                            <div class="p-3 rounded-2xl bg-amber-50/80 border border-amber-100">
+                                <p class="text-xs font-medium text-slate-700">Proses</p>
+                                <p class="text-2xl font-extrabold text-amber-600 my-0.5">${proses}</p>
+                                <span class="inline-block text-[10px] font-semibold px-1.5 py-0.5 rounded bg-white text-amber-700">Sedang Dijahit</span>
+                            </div>
+                            <div class="p-3 rounded-2xl bg-emerald-50/70 border border-emerald-100">
+                                <p class="text-xs font-medium text-slate-700">Selesai</p>
+                                <p class="text-2xl font-extrabold text-emerald-700 my-0.5">${selesai}</p>
+                                <span class="inline-block text-[10px] font-semibold px-1.5 py-0.5 rounded bg-white text-emerald-700">Siap Ambil</span>
+                            </div>
+                        </div>
+
+                        <div class="grid grid-cols-4 gap-2 text-center">
+                            <button onclick="openAddCustomerModal()" class="p-2.5 rounded-2xl border border-slate-200 bg-white hover:border-arnesa-navy">
+                                <i class="fa-solid fa-user-group text-arnesa-navy text-base block mb-1"></i>
+                                <span class="text-[11px] font-medium text-slate-700 leading-tight block">Tambah Pelanggan</span>
+                            </button>
+                            <button onclick="go('new-order')" class="p-2.5 rounded-2xl border border-slate-200 bg-white hover:border-arnesa-navy">
+                                <i class="fa-regular fa-clipboard text-arnesa-navy text-base block mb-1"></i>
+                                <span class="text-[11px] font-medium text-slate-700 leading-tight block">Catat Pesanan</span>
+                            </button>
+                            <button onclick="go('progress')" class="p-2.5 rounded-2xl border border-slate-200 bg-white hover:border-arnesa-navy">
+                                <i class="fa-solid fa-rotate text-arnesa-navy text-base block mb-1"></i>
+                                <span class="text-[11px] font-medium text-slate-700 leading-tight block">Update Status</span>
+                            </button>
+                            <button onclick="go('report')" class="p-2.5 rounded-2xl border border-slate-200 bg-white hover:border-arnesa-navy">
+                                <i class="fa-solid fa-chart-line text-arnesa-navy text-base block mb-1"></i>
+                                <span class="text-[11px] font-medium text-slate-700 leading-tight block">Laporan</span>
+                            </button>
+                        </div>
+
+                        <div class="space-y-2.5">
+                            <h2 class="text-sm font-bold text-slate-900">Pesanan Mendesak (Target Selesai)</h2>
+                            ${urgentList.map(o => `
+                                <div onclick="go('progress')" class="p-3.5 rounded-2xl border border-slate-200 bg-white cursor-pointer hover:border-slate-300 space-y-2">
+                                    <div class="flex items-start justify-between gap-2">
+                                        <div>
+                                            <p class="text-xs font-extrabold text-slate-900">${o.ordCode} • ${o.customerName}</p>
+                                            <p class="text-xs text-slate-600">${o.garment}</p>
+                                            <p class="text-[11px] text-slate-400">Target: ${o.dueDate}</p>
+                                        </div>
+                                        ${o.urgent ? '<span class="text-[10px] font-semibold px-2 py-0.5 rounded bg-rose-50 text-rose-600 border border-rose-200">Mendesak</span>' : ''}
+                                    </div>
+                                    <div class="flex items-center gap-2.5">
+                                        <div class="flex-1 h-2 rounded-full bg-slate-200 overflow-hidden">
+                                            <div class="h-full rounded-full ${o.progress === 100 ? 'bg-emerald-600' : 'bg-arnesa-navy'}" style="width:${o.progress}%"></div>
+                                        </div>
+                                        <span class="text-[11px] font-bold text-slate-700">${o.progress}%</span>
+                                    </div>
+                                    <p class="text-[11px] text-slate-600">${o.status === 'Dijahit' ? 'Sedang Dijahit' : o.status}</p>
+                                </div>
+                            `).join('')}
+                        </div>
+                    </div>
+                    ${bottomNav('home')}
+                </div>
+            `;
+        }
+
+        function viewCustomers() {
+            const q = (state.customerQuery || '').toLowerCase();
+            const list = state.customers.filter(c => c.name.toLowerCase().includes(q) || c.phone.toLowerCase().includes(q));
+            const c = list.find(x => x.id === state.selectedCustomerId) || list[0] || state.customers[0];
+            const s = c.sizes;
+            const sizeItems = [
+                ['Lingkar Dada', s.dada], ['Lebar Bahu', s.bahu],
+                ['Lingkar Pinggang', s.pinggang], ['Panjang Baju', s.panjangBaju],
+                ['Lingkar Pinggul', s.pinggul], ['Panjang Lengan', s.lengan],
+                ['Lingkar Leher', s.leher], ['Kerung Lengan', s.kerung]
+            ];
+
+            return `
+                <div class="min-h-full flex flex-col justify-between bg-white">
+                    <div class="px-5 pt-2 pb-5 space-y-3.5">
+                        <div class="flex items-center justify-between pb-3 border-b border-slate-100">
+                            <button onclick="go('home')" class="text-slate-800"><i class="fa-solid fa-arrow-left"></i></button>
+                            <h1 class="text-base font-bold text-slate-900">Pelanggan &amp; Ukuran</h1>
+                            <div class="flex items-center gap-3 text-slate-700">
+                                <button onclick="document.getElementById('custSearch').focus()"><i class="fa-solid fa-magnifying-glass text-sm"></i></button>
+                                <button onclick="toast('Filter aktif: semua pelanggan')"><i class="fa-solid fa-filter text-sm"></i></button>
+                            </div>
+                        </div>
+
+                        <div class="relative">
+                            <i class="fa-solid fa-magnifying-glass text-slate-400 text-xs absolute left-3.5 top-3"></i>
+                            <input id="custSearch" type="text" value="${state.customerQuery}" oninput="state.customerQuery=this.value;saveState();render();" placeholder="Cari nama atau nomor WhatsApp..." class="w-full pl-9 pr-3 py-2 text-xs rounded-xl border border-slate-300 focus:outline-none focus:border-arnesa-navy">
+                        </div>
+
+                        <div class="flex gap-1.5 overflow-x-auto pb-1">
+                            ${state.customers.map(item => `
+                                <button onclick="state.selectedCustomerId='${item.id}';saveState();render();" class="px-3 py-1 rounded-full text-[11px] font-semibold whitespace-nowrap border ${item.id === c.id ? 'bg-arnesa-navy text-white border-arnesa-navy' : 'bg-slate-50 text-slate-600 border-slate-200'}">
+                                    ${item.name}
+                                </button>
+                            `).join('')}
+                        </div>
+
+                        <div class="p-4 rounded-2xl border border-slate-200 bg-white space-y-3">
+                            <div>
+                                <h2 class="text-base font-extrabold text-slate-900">${c.name}</h2>
+                                <p class="text-xs text-slate-600 mt-0.5"><i class="fa-solid fa-phone mr-1.5 text-slate-400"></i>${c.phone}</p>
+                                <p class="text-xs text-slate-500"><i class="fa-solid fa-location-dot mr-1.5 text-slate-400"></i>${c.city}</p>
+                                <span class="inline-block mt-2 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-100 text-emerald-800">
+                                    Pelanggan Aktif • ${c.ordersCount} Pesanan
+                                </span>
+                            </div>
+
+                            <div class="pt-2 border-t border-slate-100">
+                                <h3 class="text-xs font-bold text-slate-900 mb-2">Catatan Ukuran Tubuh (Cm)</h3>
+                                <div class="grid grid-cols-2 gap-x-4 gap-y-2 text-xs">
+                                    ${sizeItems.map(([k, v]) => `
+                                        <div class="flex items-center justify-between py-1 border-b border-slate-50">
+                                            <span class="text-slate-600">${k}:</span>
+                                            <strong class="text-slate-900">${v} cm</strong>
+                                        </div>
+                                    `).join('')}
+                                </div>
+                            </div>
+
+                            <div class="pt-2 border-t border-slate-100">
+                                <h3 class="text-xs font-bold text-slate-900">Catatan Pola / Preferensi</h3>
+                                <p class="text-xs text-slate-600 mt-0.5 leading-relaxed">${c.notes}</p>
+                            </div>
+
+                            <div class="grid grid-cols-2 gap-2.5 pt-1">
+                                <button onclick="state.draftOrderCustomerId='${c.id}';saveState();go('new-order');" class="py-2.5 rounded-xl bg-arnesa-navy text-white text-xs font-bold">
+                                    Gunakan Ukuran Ini
+                                </button>
+                                <button onclick="openEditSizeModal('${c.id}')" class="py-2.5 rounded-xl border border-arnesa-navy text-arnesa-navy text-xs font-bold">
+                                    Edit Ukuran
+                                </button>
+                            </div>
+                        </div>
+
+                        <div class="flex justify-end">
+                            <button onclick="openAddCustomerModal()" class="px-4 py-2.5 rounded-2xl bg-arnesa-navy text-white text-xs font-bold shadow-md flex items-center gap-1.5">
+                                <i class="fa-solid fa-plus"></i> Tambah
+                            </button>
+                        </div>
+                    </div>
+                    ${bottomNav('customers')}
+                </div>
+            `;
+        }
+
+        function viewNewOrder() {
+            const c = state.customers.find(x => x.id === state.draftOrderCustomerId) || state.customers[0];
+            return `
+                <div class="min-h-full px-5 pt-2 pb-6 bg-white space-y-3.5">
+                    <div class="flex items-center gap-3 pb-3 border-b border-slate-100">
+                        <button onclick="go('home')" class="text-slate-800"><i class="fa-solid fa-arrow-left"></i></button>
+                        <h1 class="text-base font-bold text-slate-900">Catat Pesanan Baru</h1>
+                    </div>
+
+                    <div class="space-y-1">
+                        <p class="text-xs font-extrabold tracking-wide text-slate-900 uppercase">USAHA JAHIT ARNESA</p>
+                        <p class="text-xs text-slate-500">Langkah 1 dari 2: Detail Pesanan</p>
+                        <div class="h-1 bg-slate-200 rounded-full overflow-hidden mt-1.5">
+                            <div class="w-1/2 h-full bg-arnesa-navy"></div>
+                        </div>
+                    </div>
+
+                    <div class="p-3 rounded-xl bg-slate-50 border border-slate-200 flex items-center gap-2.5">
+                        <i class="fa-regular fa-user text-arnesa-navy"></i>
+                        <div class="text-xs">
+                            <p class="font-bold text-slate-900">${c.name} (${c.phone})</p>
+                            <p class="text-emerald-700 font-medium"><i class="fa-solid fa-check mr-1"></i>Gunakan Ukuran Tersimpan</p>
+                        </div>
+                    </div>
+
+                    <form onsubmit="createOrder(event)" class="space-y-3 text-xs">
+                        <div>
+                            <label class="block font-semibold text-slate-800 mb-1">Pelanggan</label>
+                            <select id="noCust" onchange="state.draftOrderCustomerId=this.value;saveState();render();" class="w-full px-3 py-2.5 rounded-xl border border-slate-300 bg-white">
+                                ${state.customers.map(item => `<option value="${item.id}" ${item.id === c.id ? 'selected' : ''}>${item.name} (${item.phone})</option>`).join('')}
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block font-semibold text-slate-800 mb-1">Jenis Busana</label>
+                            <select id="noGarment" class="w-full px-3 py-2.5 rounded-xl border border-slate-300 bg-white">
+                                <option value="Gamis Custom (Wanita)">Gamis Custom (Wanita)</option>
+                                <option value="Kemeja Batik">Kemeja Batik</option>
+                                <option value="Kebaya Modern">Kebaya Modern</option>
+                                <option value="Seragam / Blazer">Seragam / Blazer</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block font-semibold text-slate-800 mb-1">Bahan &amp; Warna</label>
+                            <input id="noFabric" type="text" value="Kain Katun Toyobo - Hijau Sage" required class="w-full px-3 py-2.5 rounded-xl border border-slate-300">
+                        </div>
+                        <div class="grid grid-cols-2 gap-2.5">
+                            <div>
+                                <label class="block font-semibold text-slate-800 mb-1">Jumlah</label>
+                                <input id="noQty" type="text" value="1 Pcs" required class="w-full px-3 py-2.5 rounded-xl border border-slate-300">
+                            </div>
+                            <div>
+                                <label class="block font-semibold text-slate-800 mb-1">Target Selesai</label>
+                                <input id="noDue" type="text" value="15 Jan 2027" required class="w-full px-3 py-2.5 rounded-xl border border-slate-300">
+                            </div>
+                        </div>
+                        <div class="grid grid-cols-2 gap-2.5">
+                            <div>
+                                <label class="block font-semibold text-slate-800 mb-1">Total Biaya</label>
+                                <input id="noTotal" type="number" value="350000" oninput="calcSisa()" required class="w-full px-3 py-2.5 rounded-xl border border-slate-300">
+                            </div>
+                            <div>
+                                <label class="block font-semibold text-slate-800 mb-1">Uang Muka (DP)</label>
+                                <input id="noDp" type="number" value="150000" oninput="calcSisa()" required class="w-full px-3 py-2.5 rounded-xl border border-slate-300">
+                            </div>
+                        </div>
+                        <div>
+                            <label class="block font-semibold text-slate-800 mb-1">Sisa Pembayaran</label>
+                            <input id="noSisa" type="text" value="Rp 200.000" readonly class="w-full px-3 py-2.5 rounded-xl border border-slate-200 bg-slate-50 font-bold text-slate-800">
+                        </div>
+                        <div>
+                            <label class="block font-semibold text-slate-800 mb-1">Catatan Pengerjaan &amp; Model</label>
+                            <textarea id="noNotes" rows="3" class="w-full px-3 py-2.5 rounded-xl border border-slate-300">${c.notes}</textarea>
+                        </div>
+                        <button type="submit" class="w-full py-3.5 rounded-xl bg-arnesa-navy hover:bg-arnesa-royal text-white text-xs font-extrabold tracking-wider uppercase">
+                            SIMPAN &amp; BUAT KODE PESANAN
+                        </button>
+                    </form>
+                </div>
+            `;
+        }
+
+        function viewProgress() {
+            const tabs = ['Semua', 'Antrean', 'Dipotong', 'Dijahit', 'Selesai'];
+            const list = state.statusFilter === 'Semua'
+                ? state.orders
+                : state.orders.filter(o => o.status === state.statusFilter);
+
+            const chip = (status) => {
+                if (status === 'Selesai') return 'bg-emerald-100 text-emerald-800';
+                if (status === 'Dipotong') return 'bg-sky-100 text-sky-800';
+                if (status === 'Antrean') return 'bg-slate-200 text-slate-700';
+                return 'bg-amber-100 text-amber-800';
+            };
+
+            return `
+                <div class="min-h-full flex flex-col justify-between bg-white">
+                    <div class="px-5 pt-2 pb-5 space-y-3.5">
+                        <div class="flex items-center justify-between pb-2 border-b border-slate-100">
+                            <button onclick="go('home')" class="text-slate-800"><i class="fa-solid fa-arrow-left"></i></button>
+                            <div class="text-center">
+                                <p class="text-[9px] font-bold uppercase tracking-wider text-slate-400">USAHA JAHIT ARNESA</p>
+                                <h1 class="text-base font-bold text-slate-900">Status Pengerjaan</h1>
+                            </div>
+                            <button onclick="go('new-order')" class="text-arnesa-navy text-sm font-bold"><i class="fa-solid fa-plus"></i></button>
+                        </div>
+
+                        <div class="flex gap-1.5 overflow-x-auto pb-1">
+                            ${tabs.map(t => `
+                                <button onclick="state.statusFilter='${t}';saveState();render();" class="px-3.5 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap border ${state.statusFilter === t ? 'bg-arnesa-navy text-white border-arnesa-navy' : 'bg-white text-slate-700 border-slate-300'}">
+                                    ${t}
+                                </button>
+                            `).join('')}
+                        </div>
+
+                        <div class="space-y-3">
+                            ${list.map(o => `
+                                <div class="p-4 rounded-2xl border border-slate-200 bg-white space-y-2.5">
+                                    <div class="flex items-start justify-between gap-2">
+                                        <div>
+                                            <p class="text-xs font-extrabold text-slate-900">${o.ordCode} • ${o.customerName}</p>
+                                            <p class="text-xs text-slate-600">${o.garment} • ${rupiah(o.total)}</p>
+                                            <p class="text-[11px] text-slate-400">Selesai: ${o.dueDate} (${o.dueLabel})</p>
+                                        </div>
+                                        <span class="text-[10px] font-extrabold px-2 py-0.5 rounded ${chip(o.status)}">
+                                            ${o.status === 'Selesai' ? 'SIAP DIAMBIL' : o.status === 'Dijahit' ? 'SEDANG DIJAHIT' : o.status.toUpperCase()}
+                                        </span>
+                                    </div>
+
+                                    <div class="flex items-center gap-2.5">
+                                        <div class="flex-1 h-2 rounded-full bg-slate-200 overflow-hidden">
+                                            <div class="h-full rounded-full ${o.progress === 100 ? 'bg-emerald-600' : 'bg-arnesa-navy'}" style="width:${o.progress}%"></div>
+                                        </div>
+                                        <span class="text-[11px] font-bold text-slate-700">${o.progress}%</span>
+                                    </div>
+
+                                    <div class="grid grid-cols-2 gap-2 pt-1">
+                                        <button onclick="openWaModal('${o.code}')" class="py-2 rounded-xl border border-slate-300 text-xs font-semibold text-slate-800 hover:bg-slate-50 flex items-center justify-center gap-1.5">
+                                            <i class="fa-brands fa-whatsapp text-emerald-600"></i> Kirim WA Update
+                                        </button>
+                                        <button onclick="openStatusModal('${o.code}')" class="py-2 rounded-xl bg-arnesa-navy text-white text-xs font-semibold hover:bg-arnesa-royal flex items-center justify-center gap-1.5">
+                                            <i class="fa-regular fa-pen-to-square"></i> Ubah Status
+                                        </button>
+                                    </div>
+                                </div>
+                            `).join('')}
+                        </div>
+                    </div>
+                    ${bottomNav('progress')}
+                </div>
+            `;
+        }
+
+        function viewReport() {
+            const total = state.orders.reduce((s, o) => s + Number(o.total || 0), 0);
+            const dp = state.orders.reduce((s, o) => s + Number(o.dp || 0), 0);
+            const sisa = Math.max(0, total - dp);
+            const selesai = state.orders.filter(o => o.status === 'Selesai').length;
+
+            return `
+                <div class="min-h-full flex flex-col justify-between bg-white">
+                    <div class="px-5 pt-2 pb-5 space-y-4">
+                        <div class="flex items-center justify-between pb-3 border-b border-slate-100">
+                            <button onclick="go('home')" class="text-slate-800"><i class="fa-solid fa-arrow-left"></i></button>
+                            <h1 class="text-base font-bold text-slate-900">Laporan</h1>
+                            <span class="text-xs font-semibold text-slate-400">${state.orders.length} order</span>
+                        </div>
+
+                        <div class="p-4 rounded-2xl border border-slate-200 bg-slate-50 space-y-2.5 text-xs">
+                            <div class="flex justify-between">
+                                <span class="text-slate-600">Total Pesanan Aktif</span>
+                                <strong class="text-slate-900">${state.orders.length} Pesanan</strong>
+                            </div>
+                            <div class="flex justify-between">
+                                <span class="text-slate-600">Siap Diambil / Selesai</span>
+                                <strong class="text-emerald-700">${selesai} Pesanan</strong>
+                            </div>
+                            <div class="flex justify-between pt-2 border-t border-slate-200">
+                                <span class="text-slate-600">Total Nilai Jahitan</span>
+                                <strong class="text-arnesa-navy">${rupiah(total)}</strong>
+                            </div>
+                            <div class="flex justify-between">
+                                <span class="text-slate-600">DP / Pembayaran Masuk</span>
+                                <strong class="text-emerald-700">${rupiah(dp)}</strong>
+                            </div>
+                            <div class="flex justify-between">
+                                <span class="text-slate-600">Sisa Pembayaran</span>
+                                <strong class="text-amber-700">${rupiah(sisa)}</strong>
+                            </div>
+                        </div>
+
+                        <div class="space-y-2">
+                            ${state.orders.map(o => `
+                                <div class="p-3 rounded-xl border border-slate-200 flex items-center justify-between text-xs">
+                                    <div>
+                                        <p class="font-bold text-slate-900">${o.code} • ${o.customerName}</p>
+                                        <p class="text-slate-500">${o.status} (${o.progress}%)</p>
+                                    </div>
+                                    <span class="font-bold text-slate-800">${rupiah(o.total)}</span>
+                                </div>
+                            `).join('')}
+                        </div>
+
+                        <button onclick="resetDemo()" class="w-full py-2.5 rounded-xl border border-rose-200 bg-rose-50 text-rose-700 text-xs font-bold">
+                            Reset Data Demo
+                        </button>
+                    </div>
+                    ${bottomNav('report')}
+                </div>
+            `;
+        }
+
+        function togglePw() {
+            const inp = document.getElementById('pwInput');
+            const ico = document.getElementById('pwIcon');
+            if (inp.type === 'password') {
+                inp.type = 'text';
+                inp.value = 'arnesa123';
+                ico.className = 'fa-regular fa-eye';
+            } else {
+                inp.type = 'password';
+                inp.value = '••••••••';
+                ico.className = 'fa-regular fa-eye-slash';
+            }
+        }
+
+        function searchTracker() {
+            const q = (document.getElementById('trackerInput').value || '').trim().toLowerCase();
+            state.trackerQuery = document.getElementById('trackerInput').value;
+            const match = state.orders.find(o =>
+                o.code.toLowerCase() === q ||
+                o.ordCode.toLowerCase() === q ||
+                o.phone.toLowerCase().includes(q) ||
+                o.customerName.toLowerCase().includes(q)
+            );
+            state.trackerResultCode = match ? match.code : '';
+            saveState();
+            render();
+        }
+
+        function calcSisa() {
+            const t = Number(document.getElementById('noTotal')?.value || 0);
+            const d = Number(document.getElementById('noDp')?.value || 0);
+            const s = document.getElementById('noSisa');
+            if (s) s.value = rupiah(Math.max(0, t - d));
+        }
+
+        function createOrder(e) {
+            e.preventDefault();
+            const cust = state.customers.find(x => x.id === document.getElementById('noCust').value) || state.customers[0];
+            const num = Math.floor(843 + Math.random() * 150);
+            const code = 'AR-' + num;
+            const ordCode = 'ORD-' + num;
+            const total = Number(document.getElementById('noTotal').value || 0);
+            const dp = Number(document.getElementById('noDp').value || 0);
+            const dueDate = document.getElementById('noDue').value;
+
+            state.orders.unshift({
+                code,
+                ordCode,
+                customerId: cust.id,
+                customerName: cust.name,
+                phone: cust.phone,
+                garment: document.getElementById('noGarment').value,
+                fabric: document.getElementById('noFabric').value,
+                qty: Number(document.getElementById('noQty').value) || 1,
+                dueDate,
+                dueLabel: 'Target baru',
+                total,
+                dp,
+                status: 'Antrean',
+                progress: 15,
+                urgent: true,
+                notes: document.getElementById('noNotes').value,
+                timeline: [
+                    { text: 'Pesanan Masuk (Hari ini)', done: true, active: true },
+                    { text: 'Pengukuran & Pola', done: false, active: false },
+                    { text: 'Pemotongan Bahan', done: false, active: false },
+                    { text: 'Penjahitan', done: false, active: false },
+                    { text: 'Finishing & Siap Ambil (Estimasi: ' + dueDate + ')', done: false, active: false }
+                ]
+            });
+
+            cust.ordersCount += 1;
+            state.statusFilter = 'Semua';
+            state.trackerQuery = code;
+            state.trackerResultCode = code;
+            state.screen = 'progress';
+            saveState();
+            toast('Kode pesanan dibuat: ' + code);
+            render();
+        }
+
+        function openModal(html) {
+            document.getElementById('modalCard').innerHTML = html;
+            document.getElementById('modalBackdrop').classList.remove('hidden');
+        }
+
+        function closeModal() {
+            document.getElementById('modalBackdrop').classList.add('hidden');
+        }
+
+        function openWaModal(code) {
+            const o = state.orders.find(x => x.code === code);
+            if (!o) return;
+            const sisa = Math.max(0, o.total - o.dp);
+            const text = `Halo ${o.customerName}, update pesanan ${o.code} (${o.garment}) di Usaha Jahit Arnesa: Status ${o.status.toUpperCase()} (${o.progress}%). DP: ${rupiah(o.dp)}, Sisa: ${rupiah(sisa)}. Lokasi: ${ADDRESS_FULL} (${MAPS_URL})`;
+            openModal(`
+                <h3 class="text-sm font-bold text-slate-900">Kirim WA Update</h3>
+                <textarea id="waBox" rows="6" class="w-full text-xs p-3 rounded-xl border border-slate-300">${text}</textarea>
+                <div class="flex gap-2">
+                    <button onclick="copyWa()" class="flex-1 py-2.5 rounded-xl bg-emerald-600 text-white text-xs font-bold">Salin Pesan</button>
+                    <button onclick="closeModal()" class="px-4 py-2.5 rounded-xl bg-slate-100 text-slate-700 text-xs font-bold">Tutup</button>
+                </div>
+            `);
+        }
+
+        function copyWa() {
+            const ta = document.getElementById('waBox');
+            ta.select();
+            document.execCommand('copy');
+            closeModal();
+            toast('Pesan WhatsApp disalin');
+        }
+
+        function openStatusModal(code) {
+            const o = state.orders.find(x => x.code === code);
+            if (!o) return;
+            const opts = [
+                ['Antrean', 15],
+                ['Dipotong', 40],
+                ['Dijahit', 75],
+                ['Selesai', 100]
+            ];
+            openModal(`
+                <h3 class="text-sm font-bold text-slate-900">Ubah Status • ${o.ordCode}</h3>
+                <div class="space-y-2">
+                    ${opts.map(([st, pr]) => `
+                        <button onclick="setOrderStatus('${o.code}','${st}',${pr})" class="w-full py-2.5 px-3.5 rounded-xl border text-left text-xs font-bold flex justify-between ${o.status === st ? 'border-arnesa-navy bg-blue-50 text-arnesa-navy' : 'border-slate-200 text-slate-700'}">
+                            <span>${st}</span><span>${pr}%</span>
+                        </button>
+                    `).join('')}
+                </div>
+                <button onclick="closeModal()" class="w-full py-2 rounded-xl bg-slate-100 text-slate-600 text-xs font-semibold">Batal</button>
+            `);
+        }
+
+        function setOrderStatus(code, status, progress) {
+            const o = state.orders.find(x => x.code === code);
+            if (!o) return;
+            o.status = status;
+            o.progress = progress;
+            o.urgent = status !== 'Selesai';
+            const doneIdx = status === 'Antrean' ? 0 : status === 'Dipotong' ? 2 : status === 'Dijahit' ? 3 : 4;
+            o.timeline = o.timeline.map((t, i) => ({
+                ...t,
+                done: status === 'Selesai' ? true : i < doneIdx,
+                active: status !== 'Selesai' && i === doneIdx
+            }));
+            saveState();
+            closeModal();
+            toast(`${o.ordCode} → ${status}`);
+            render();
+        }
+
+        function openEditSizeModal(id) {
+            const c = state.customers.find(x => x.id === id);
+            if (!c) return;
+            openModal(`
+                <h3 class="text-sm font-bold text-slate-900">Edit Ukuran • ${c.name}</h3>
+                <div class="grid grid-cols-2 gap-2 text-xs">
+                    <label>Dada <input id="szDada" type="number" value="${c.sizes.dada}" class="w-full mt-1 px-2.5 py-1.5 rounded-lg border"></label>
+                    <label>Bahu <input id="szBahu" type="number" value="${c.sizes.bahu}" class="w-full mt-1 px-2.5 py-1.5 rounded-lg border"></label>
+                    <label>Pinggang <input id="szPinggang" type="number" value="${c.sizes.pinggang}" class="w-full mt-1 px-2.5 py-1.5 rounded-lg border"></label>
+                    <label>Panjang <input id="szPanjang" type="number" value="${c.sizes.panjangBaju}" class="w-full mt-1 px-2.5 py-1.5 rounded-lg border"></label>
+                </div>
+                <textarea id="szNotes" rows="2" class="w-full text-xs p-2.5 rounded-xl border">${c.notes}</textarea>
+                <div class="flex gap-2">
+                    <button onclick="saveSizes('${c.id}')" class="flex-1 py-2.5 rounded-xl bg-arnesa-navy text-white text-xs font-bold">Simpan</button>
+                    <button onclick="closeModal()" class="px-4 py-2.5 rounded-xl bg-slate-100 text-slate-700 text-xs font-bold">Batal</button>
+                </div>
+            `);
+        }
+
+        function saveSizes(id) {
+            const c = state.customers.find(x => x.id === id);
+            if (!c) return;
+            c.sizes.dada = Number(document.getElementById('szDada').value || c.sizes.dada);
+            c.sizes.bahu = Number(document.getElementById('szBahu').value || c.sizes.bahu);
+            c.sizes.pinggang = Number(document.getElementById('szPinggang').value || c.sizes.pinggang);
+            c.sizes.panjangBaju = Number(document.getElementById('szPanjang').value || c.sizes.panjangBaju);
+            c.notes = document.getElementById('szNotes').value;
+            saveState();
+            closeModal();
+            toast('Ukuran tersimpan');
+            render();
+        }
+
+        function openAddCustomerModal() {
+            openModal(`
+                <h3 class="text-sm font-bold text-slate-900">Tambah Pelanggan</h3>
+                <div class="space-y-2 text-xs">
+                    <input id="ncName" type="text" placeholder="Nama pelanggan" class="w-full px-3 py-2 rounded-xl border">
+                    <input id="ncPhone" type="text" placeholder="No. WhatsApp" class="w-full px-3 py-2 rounded-xl border">
+                    <input id="ncCity" type="text" value="Mangkubumi, Tasikmalaya" class="w-full px-3 py-2 rounded-xl border">
+                </div>
+                <div class="flex gap-2">
+                    <button onclick="addCustomer()" class="flex-1 py-2.5 rounded-xl bg-arnesa-navy text-white text-xs font-bold">Tambah</button>
+                    <button onclick="closeModal()" class="px-4 py-2.5 rounded-xl bg-slate-100 text-slate-700 text-xs font-bold">Batal</button>
+                </div>
+            `);
+        }
+
+        function addCustomer() {
+            const name = (document.getElementById('ncName').value || '').trim();
+            const phone = (document.getElementById('ncPhone').value || '').trim();
+            if (!name) return toast('Isi nama pelanggan');
+            const id = 'c' + Date.now();
+            state.customers.unshift({
+                id,
+                name,
+                phone: phone || '0812-0000-0000',
+                city: document.getElementById('ncCity').value || 'Tasikmalaya',
+                ordersCount: 0,
+                sizes: { dada: 96, bahu: 38, pinggang: 78, panjangBaju: 132, pinggul: 100, lengan: 56, leher: 36, kerung: 43 },
+                notes: 'Ukuran awal standar'
+            });
+            state.selectedCustomerId = id;
+            state.screen = 'customers';
+            saveState();
+            closeModal();
+            toast('Pelanggan ditambahkan');
+            render();
+        }
+
+        function resetDemo() {
+            state = structuredClone(INITIAL_STATE);
+            saveState();
+            toast('Data demo direset');
+            render();
+        }
+
+        render();
+    </script>
+</body>
+</html>
